@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tụng" />
+  <meta name="theme-color" content="#0c0f14" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Tụng</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Floating Fixed Dark Top Bar -->
+  <header class="top-nav" role="banner">
+    <div class="top-nav-inner">
+      <!-- Combined Play / Stop button (left) -->
+      <button
+        type="button"
+        class="ctrl-toggle"
+        id="playStopBtn"
+        aria-label="Phát"
+        title="Phát / Dừng"
+      >
+        <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.5v13l10-6.5L8 5.5Z"/>
+        </svg>
+        <svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6.5" y="6.5" width="11" height="11" rx="2"/>
+        </svg>
+      </button>
+
+      <!-- Single Dropdown Menu -->
+      <div class="menu-wrap" id="menuWrap">
+        <button
+          type="button"
+          class="menu-trigger"
+          id="menuTrigger"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+        >
+          <span class="menu-trigger-label" id="menuTriggerLabel">Đang tải...</span>
+          <svg class="menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+
+        <ul class="menu-dropdown" id="menuDropdown" role="listbox" aria-label="Chọn bài tụng" hidden></ul>
+      </div>
+
+      <!-- Repeat count (with live round progress when repeating) -->
+      <label class="repeat-control" title="Số lần lặp lại">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 2l4 4-4 4"/>
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
+          <path d="M7 22l-4-4 4-4"/>
+          <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
+        </svg>
+        <span class="round-status" id="roundStatus" hidden>1/1</span>
+        <input
+          type="number"
+          id="repeatInput"
+          min="1"
+          max="999"
+          step="1"
+          value="1"
+          inputmode="numeric"
+          aria-label="Số lần lặp lại"
+        />
+      </label>
+    </div>
+  </header>
+
+  <!-- Minimal Pure Lines Card -->
+  <main class="app-shell">
+    <section class="card list-card" aria-label="Nội dung bài tụng">
+      <div class="lines-scroll" id="linesScroll">
+        <ol class="lines-list" id="linesList"></ol>
+        <p class="status-msg" id="statusMsg" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Single persistent Audio element for reliable iPhone Safari sequential playback -->
+  <audio id="chantAudio" preload="auto" playsinline webkit-playsinline></audio>
+
+  <script src="app.js"></script>
+</body>
+</html>
