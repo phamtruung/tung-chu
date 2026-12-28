@@ -12,6 +12,8 @@
   const playStopBtn = document.getElementById("playStopBtn");
   const linesListEl = document.getElementById("linesList");
   const statusMsgEl = document.getElementById("statusMsg");
+  const cacheProgressEl = document.getElementById("cacheProgress");
+  const cacheProgressFillEl = document.getElementById("cacheProgressFill");
 
   // Single persistent audio element (critical for iPhone Safari uninterrupted playback)
   const audio = document.getElementById("chantAudio");
@@ -28,6 +30,7 @@
   let isPlaying = false;
   let loadedSrc = "";
   let wakeLock = null;
+  const linesCache = new Map();
 
   function normalizeRepeat(val) {
     const num = parseInt(val, 10);
@@ -52,6 +55,10 @@
     return chants[currentChantIndex] || null;
   }
 
+  function getTxtUrl(chant) {
+    return `src/${encodeURIComponent(chant.folder)}/${encodeURIComponent(chant.txt)}`;
+  }
+
   function getAudioSrc(chant, index) {
     if (!chant || !chant.files || !chant.files[index]) return "";
     return `src/${encodeURIComponent(chant.folder)}/sound/${encodeURIComponent(chant.files[index])}`;
@@ -69,6 +76,60 @@
       statusMsgEl.hidden = false;
       statusMsgEl.textContent = message;
     }
+  }
+
+  // Offline caching via Service Worker
+  function collectAllAssetUrls(list) {
+    const urls = [];
+    for (const chant of list) {
+      urls.push(getTxtUrl(chant));
+      for (let i = 0; i < chant.files.length; i++) {
+        const src = getAudioSrc(chant, i);
+        if (src) urls.push(src);
+      }
+    }
+    return urls;
+  }
+
+  function updateCacheProgress(done, total) {
+    if (!cacheProgressEl || !cacheProgressFillEl) return;
+    if (!total || done >= total) {
+      cacheProgressEl.hidden = true;
+      cacheProgressFillEl.style.width = "100%";
+      return;
+    }
+    cacheProgressEl.hidden = false;
+    const pct = Math.min(100, Math.round((done / total) * 100));
+    cacheProgressFillEl.style.width = `${pct}%`;
+  }
+
+  function startOfflinePrecache(list) {
+    if (!("serviceWorker" in navigator)) return;
+    const urls = collectAllAssetUrls(list);
+    if (!urls.length) return;
+
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      const data = event.data;
+      if (!data) return;
+      if (data.type === "PRECACHE_PROGRESS") {
+        updateCacheProgress(data.done, data.total);
+      } else if (data.type === "PRECACHE_DONE") {
+        updateCacheProgress(data.total, data.total);
+      }
+    });
+
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const worker = reg.active || navigator.serviceWorker.controller;
+        if (worker) {
+          worker.postMessage({ type: "PRECACHE_ALL", urls });
+        }
+      })
+      .catch(() => {
+        // Ignore registration errors (e.g. non-HTTPS local preview)
+      });
   }
 
   // Wake Lock API (keeps iPhone screen awake while chanting, iOS 16.4+)
@@ -278,15 +339,21 @@
   }
 
   async function loadChantText(chant) {
-    const txtUrl = `src/${encodeURIComponent(chant.folder)}/${encodeURIComponent(chant.txt)}`;
-    const res = await fetch(txtUrl, { cache: "no-cache" });
+    const cacheKey = chant.folder;
+    if (linesCache.has(cacheKey)) {
+      return linesCache.get(cacheKey);
+    }
+    const txtUrl = getTxtUrl(chant);
+    const res = await fetch(txtUrl);
     if (!res.ok) throw new Error(`Không đọc được file ${txtUrl}`);
     const raw = await res.text();
-    return raw
+    const lines = raw
       .replace(/^\uFEFF/, "")
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
+    linesCache.set(cacheKey, lines);
+    return lines;
   }
 
   async function selectChant(idx) {
@@ -298,8 +365,11 @@
     currentLineIndex = 0;
     loadedSrc = "";
     renderMenu();
-    linesListEl.innerHTML = "";
-    setStatus("Đang tải nội dung...");
+
+    if (!linesCache.has(chant.folder)) {
+      linesListEl.innerHTML = "";
+      setStatus("Đang tải nội dung...");
+    }
 
     try {
       const lines = await loadChantText(chant);
@@ -324,7 +394,7 @@
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `${pad2(currentLineIndex + 1)}. ${text}`,
         artist: repeatTarget > 1 ? `${chant.title} (${currentRound}/${repeatTarget})` : chant.title,
-        album: "Tụng"
+        album: "Tụng Chú"
       });
       navigator.mediaSession.setActionHandler("play", () => playCurrent(false));
       navigator.mediaSession.setActionHandler("pause", () => stopCurrent(false));
@@ -423,7 +493,7 @@
     repeatInput.value = "1";
 
     try {
-      const res = await fetch(MANIFEST_URL, { cache: "no-cache" });
+      const res = await fetch(MANIFEST_URL);
       if (!res.ok) throw new Error("Missing manifest");
       const rawList = await res.json();
 
@@ -443,6 +513,7 @@
       }
 
       await selectChant(0);
+      startOfflinePrecache(chants);
     } catch {
       menuTriggerLabel.textContent = "Chọn bài tụng";
       setStatus("Không đọc được src/manifest.json. Hãy mở qua web tĩnh (http/https) và đảm bảo đã upload thư mục src.");

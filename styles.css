@@ -75,6 +75,30 @@ button {
   gap: 8px;
 }
 
+/* Subtle offline download progress line */
+.cache-progress {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.cache-progress[hidden] {
+  display: none;
+}
+
+.cache-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
 /* Combined Play / Stop Button (Left) */
 .ctrl-toggle {
   width: 40px;

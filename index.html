@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tụng Chú" />
   <meta name="theme-color" content="#0c0f14" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <title>Tụng Chú</title>
@@ -70,6 +71,11 @@
           aria-label="Số lần lặp lại"
         />
       </label>
+    </div>
+
+    <!-- Subtle offline caching progress bar (auto-hidden when finished) -->
+    <div class="cache-progress" id="cacheProgress" hidden>
+      <div class="cache-progress-fill" id="cacheProgressFill"></div>
     </div>
   </header>
 
